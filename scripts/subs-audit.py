@@ -11,7 +11,8 @@ Both sides of each season get a subtitle level:
   3  fan script: a fansub group's own script
   2  fan-edited official: an official script edited by a fansub group
   1  official: official subs, also restyled or with extra typesetting only
-  0  none: no English subtitle track in the file (sidecar files do not count)
+  0  none: no English dialogue track in the file (signs and songs tracks and
+     sidecar files do not count)
 
 Usage:
   SONARR_URL=http://sonarr:8989 SONARR_API_KEY=xxx \\

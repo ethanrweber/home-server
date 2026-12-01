@@ -102,7 +102,7 @@ each side gets a subtitle level:
 | 1 | the english dialogue subs name no group. | the subs are official. they can be restyled or have extra typesetting. |
 | 0 | the file has no english dialogue track. signs and songs tracks, and sidecar `.srt` files from bazarr, do not count. | — |
 
-only dialogue tracks set your level. a signs and songs track that names a group does not tell who made the dialogue subs. a track with no language tag counts as english only when its name or script title says so.
+only dialogue tracks set your level. a signs and songs track that names a group does not tell who made the dialogue subs. a track with no language tag counts as english only when its name has a word such as `english`, `full`, `dialogue` or `subtitles`, or its script title has `english`. a track with no language tag and no name does not count.
 
 `+TS` after your level means that an english track has more than 1,500 lines in an episode. official tracks have about 250 to 450 lines, so a high count shows heavy typesetting.
 
