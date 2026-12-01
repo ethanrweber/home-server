@@ -5,7 +5,7 @@ Read-only: issues only GET requests against the Sonarr API, reads the track
 headers of one sample file per season and release group with `mkvmerge -J`
 (no full file reads), and downloads the public SeaDex list and the Fribb
 TVDB-to-AniList map. Both downloads are cached for 24 hours, and no library
-titles are sent. Use the upgrade rows as a worklist for manual downloads.
+titles are sent.
 
 Both sides of each season get a subtitle level:
   3  fan script: a fansub group's own script
@@ -16,7 +16,10 @@ Both sides of each season get a subtitle level:
 
 Usage:
   SONARR_URL=http://sonarr:8989 SONARR_API_KEY=xxx \\
-  MEDIA_MAP=/data/tvshows=/mnt/storage/media/tvshows subs-audit.py [options]
+  SONARR_MOUNTS=/data/tvshows=/mnt/storage/media/tvshows subs-audit.py [options]
+
+SONARR_MOUNTS holds one container=host path pair per line, as `docker inspect`
+gives them for the Sonarr container. Sonarr's file paths are mapped through it.
 
 Options:
   --json         emit JSON instead of a table
@@ -37,6 +40,7 @@ import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import NamedTuple
 
 SEADEX_URL = (
     "https://releases.moe/api/collections/entries/records?perPage=500&page={page}"
@@ -47,14 +51,24 @@ ANIME_LIST_URL = (
 )
 CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "subs-audit"
 CACHE_HOURS = 24
-HEAVY_TS_EVENTS = 1500  # official tracks have ~250-450 events per episode
+HEAVY_TS_EVENTS = 1500
 
 VERDICT_ORDER = ["upgrade", "different-fansub", "check", "have-seadex-subs", "ok", "no-seadex"]
 DEFAULT_VERDICTS = {"upgrade", "different-fansub", "check"}
 
-# Words that describe a track or a release, not who made the subs. Compared
-# after canon(), so they are lowercase letters and digits only.
-STOP = set("""
+ALIASES = {"goodjobmedia": "gjm", "bluraydesuyo": "damedesuyo", "ddy": "damedesuyo"}
+
+
+def canon(word):
+    key = re.sub(r"[^a-z0-9]", "", word.lower())
+    return ALIASES.get(key, key)
+
+
+def word_set(text):
+    return {canon(word) for word in text.split()}
+
+
+STOP = word_set("""
 english eng en enus us usa uk full subs sub subtitle subtitles sign signs song songs
 dialogue dialog forced sdh cc closed captions caption honorifics honorific ass ssa
 srt pgs sup vobsub generated modified modifed mod edited edit edits restyled retimed
@@ -77,33 +91,26 @@ x265 h264 h265 av1 bdrip dcp revised original their version borrowed languages
 typos such mostly uhd hybrid japanese chinese korean remaster remastered uhdbd
 dvdrip vhs laserdisc ld source master upscale upscaled ai multi subbed softsubs
 hardsubs hardsubbed raw
-""".split())
+""")
 
-# Words that can stand between a group and the parenthetical that describes it.
-SUBS_WORDS = {"subs", "sub", "subtitles", "subtitle", "script", "scripts"}
-# A group named just after one of these is compared, not used: 'better than Judas'.
-COMPARE_WORDS = {"than", "over", "unlike", "vs", "versus", "instead", "compared", "except", "not"}
+SUBS_WORDS = word_set("subs sub subtitles subtitle script scripts")
+COMPARE_WORDS = word_set("than over unlike vs versus instead compared except not")
+MODIFIER_WORDS = word_set("modified restyled edited heavily")
 
-# Official sources. A track or a SeaDex note naming only these has official subs.
-OFFICIAL = set("""
+OFFICIAL = word_set("""
 cr crunchyroll funimation funi nf netflix amzn amazon prime primevideo hidive hidi
 dsnp disney disneyplus hulu max hbo hbomax usbd jpbd jpnbd bluray vrv adn aniplex
 sentai kodansha kadokawa official officialsubs abema bilibili bglobal iqiyi muse
 anione youtube apple atvp appletv erairaws erai horriblesubs subsplease dvd r1 r2
 itbd toho web
-""".split())
-
-# Different names for the same group.
-ALIASES = {"goodjobmedia": "gjm", "bluraydesuyo": "damedesuyo", "ddy": "damedesuyo"}
+""")
 
 EDIT = re.compile(r"\b(modified|modifed|edited|edits|heavily|retranslat\w*|based on|fansub treatment)\b", re.I)
 OWN_SUBS = re.compile(r"\bown (subs|translation|script)\b", re.I)
-# A group named just before one of these only added that part, e.g. 'Sunraku TS'.
-CONTRIB_WORDS = {
-    "ts", "kfx", "fx", "songs", "song", "signs", "op", "ed", "typesetting", "styling",
-    "karaoke", "lyrics", "fixes", "fix", "qc", "edits", "timing", "retiming", "credits",
-    "chroma", "audio", "dub",
-}
+CONTRIB_WORDS = word_set("""
+ts kfx fx songs song signs op ed typesetting styling karaoke lyrics fixes fix qc
+edits timing retiming credits chroma audio dub
+""")
 NUMERIC = re.compile(r"(?:e|ep|s|op|ed|v|part|cour)?\d+p?")
 OFFICIAL_BASE_TITLE = re.compile(r"english \(us\)|crunchyroll|erai-raws|horriblesubs|subsplease|^cr\b|cc subtitle", re.I)
 CREDIT_KEYS = (
@@ -111,11 +118,6 @@ CREDIT_KEYS = (
     "original typesetting", "original translation checking", "script updated by",
 )
 TEXT_CODECS = ("S_TEXT/ASS", "S_TEXT/SSA", "S_TEXT/UTF8", "S_ASS", "S_SSA")
-
-
-def canon(word):
-    key = re.sub(r"[^a-z0-9]", "", word.lower())
-    return ALIASES.get(key, key)
 
 
 def is_noise(word):
@@ -149,18 +151,17 @@ def download_json(url):
 
 
 def cached(name, loader, refresh):
-    """Return the cached JSON file, or call loader() and cache its result."""
     path = CACHE_DIR / name
     if not refresh and path.exists() and time.time() - path.stat().st_mtime < CACHE_HOURS * 3600:
         try:
             return json.loads(path.read_text())
         except json.JSONDecodeError:
-            pass  # a damaged cache file: download again
+            pass
     data = loader()
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix(".tmp")
     temp.write_text(json.dumps(data))
-    os.replace(temp, path)  # atomic, so an interrupted write never leaves half a file
+    os.replace(temp, path)
     return data
 
 
@@ -181,11 +182,7 @@ def load_anime_list():
     return keep
 
 
-# ---------------------------------------------------------------- your files
-
-
 def name_tokens(text):
-    """Group names in a track name or credit, e.g. 'Full Subs [MTBB (Modified)]' -> ['MTBB']."""
     pieces = re.split(r"[\[\]()/,&+@_|:;]|\s+-\s+|\bw/|\bwith(?:out)?\b|\band\b", text or "", flags=re.I)
     tokens = []
     for piece in pieces:
@@ -196,7 +193,6 @@ def name_tokens(text):
 
 
 def script_info(props):
-    """The [Script Info] section of an ASS track, from its codec private data."""
     try:
         text = bytes.fromhex(props.get("codec_private_data") or "").decode("utf-8-sig", "replace")
     except ValueError:
@@ -210,7 +206,6 @@ def script_info(props):
 
 
 def has_official_base(info):
-    """True when the script started as an official file (Crunchyroll, Erai-raws, ...)."""
     if OFFICIAL_BASE_TITLE.search(info.get("title", "")):
         return True
     return any("crunchyroll" in info.get(key, "").lower() for key in ("original script", "original translation"))
@@ -225,18 +220,22 @@ def credit_tokens(info, official_base):
         if key == "original script" and official_base:
             continue  # holds the uploader account (toho, aniplex, ...) on official files
         tokens += name_tokens(value)
-    title = info.get("title", "")
-    if title and not OFFICIAL_BASE_TITLE.search(title):
-        # '[SCY] Attack on Titan - 13 (BD 1080p)' -> 'SCY' and the text before the episode number
-        tokens += [t for part in re.findall(r"\[([^\]]+)\]", title) for t in name_tokens(part)]
-        tokens += name_tokens(re.split(r"\s+-\s+|\d", re.sub(r"\[[^\]]*\]", " ", title))[0])
     return tokens
 
 
+def title_tokens(title, series_title):
+    if not title or OFFICIAL_BASE_TITLE.search(title):
+        return []
+    bracket_tags = re.findall(r"\[([^\]]+)\]", title)
+    untagged = re.sub(r"\[[^\]]*\]", " ", title)
+    before_episode_number = re.split(r"\s+-\s+|\d", untagged)[0]
+    tokens = [t for tag in bracket_tags for t in name_tokens(tag)] + name_tokens(before_episode_number)
+    return [t for t in tokens if not is_show_name(t, series_title)]
+
+
 def is_show_name(token, series_title):
-    """True for a token that is the show's own name, e.g. 'Kizumonogatari' on Monogatari."""
     key, show = canon(token), canon(series_title)
-    if not key or not show:  # e.g. a title in Japanese script has no a-z or 0-9
+    if not key or not show:
         return False
     words = {canon(w) for w in token.split()}
     return (len(key) >= 3 and key in show) or show in key or words <= {canon(w) for w in series_title.split()}
@@ -252,19 +251,24 @@ def is_english(props):
         return True
     name = props.get("track_name") or ""
     if lang in ("", "und"):
-        # An untagged track counts only when its name or script title points to English.
         return bool(ENGLISH_HINT.search(name)) or "english" in script_info(props).get("title", "").lower()
     return bool(re.search(r"\beng(lish)?\b", name, re.I))
 
 
 def is_partial(props):
-    """True for a signs, songs or forced track, which does not hold the dialogue.
-
-    Only the track name counts: muxers often set the forced flag on the full
+    """Only the track name counts: muxers often set the forced flag on the full
     dialogue track so that players show it with Japanese audio.
     """
     name = props.get("track_name") or ""
     return bool(PARTIAL_TRACK.search(name)) and not re.search(r"\b(full|dialog(ue)?)\b", name, re.I)
+
+
+def host_path(path, mounts):
+    matches = [(inside, outside) for inside, outside in mounts if path.startswith(inside.rstrip("/") + "/")]
+    if not matches:
+        return path
+    inside, outside = max(matches, key=lambda pair: len(pair[0]))
+    return outside + path[len(inside):]
 
 
 def read_subtitle_tracks(path):
@@ -280,11 +284,6 @@ def read_subtitle_tracks(path):
 
 
 def analyze_tracks(tracks, series_title):
-    """Level, group tokens and per-track detail for the English tracks of one file.
-
-    Only dialogue tracks set the level and the tokens. A signs or forced track
-    named for a group says nothing about who made the dialogue subs.
-    """
     level, tokens, heavy_ts, detail = 0, set(), False, []
     for props in tracks:
         if not is_english(props):
@@ -301,10 +300,8 @@ def analyze_tracks(tracks, series_title):
         if props.get("codec_id", "") in TEXT_CODECS:
             info = script_info(props)
             official_base = has_official_base(info)
-            # Script titles often hold the show's name; track names name the group
-            # on purpose (Saiki K.'s subs group is called 'Saiki').
-            track_tokens = name_tokens(name) + [t for t in credit_tokens(info, official_base)
-                                                if not is_show_name(t, series_title)]
+            track_tokens = (name_tokens(name) + credit_tokens(info, official_base)
+                            + title_tokens(info.get("title", ""), series_title))
             if track_tokens:
                 track_level = 2 if official_base else 3
         level = max(level, track_level)
@@ -314,21 +311,37 @@ def analyze_tracks(tracks, series_title):
     return level, tokens, heavy_ts, detail
 
 
-# ---------------------------------------------------------------- SeaDex
+class Unit(NamedTuple):
+    text: str
+    is_paren: bool
 
 
-def describe(group, notes):
-    """The text after '<group> is' (or '<group> and <other> are') in a SeaDex note, or None."""
-    pattern = rf"(?:^|[\s:,]){re.escape(group)}(?:\s*(?:,|\band\b)\s*[^\s,]+)*\s+(?:is|are)\s+(.+)$"
+SOURCE, COMPARED, CONTRIBUTOR = "source", "compared", "contributor"
+
+
+class Mention(NamedTuple):
+    name: str
+    role: str
+    description: str | None
+
+
+class Subs(NamedTuple):
+    level: int | None
+    groups: set
+    text: str | None
+
+
+def description_of(group, notes):
+    group_and_others = rf"{re.escape(group)}(?:\s*(?:,|\band\b)\s*[^\s,]+)*"
+    sentence = re.compile(rf"(?:^|[\s:,]){group_and_others}\s+(?:is|are)\s+(.+)$", re.I)
     for line in notes.splitlines():
-        match = re.search(pattern, line, re.I)
+        match = sentence.search(line)
         if match:
             return match.group(1).strip()
     return None
 
 
 def split_video_subs(desc):
-    """Split 'JPN BD Encode+GJM (modified)' at the first '+' outside parentheses."""
     depth = 0
     for i, char in enumerate(desc):
         depth += char == "("
@@ -342,22 +355,17 @@ def first_sentence(text):
     return re.split(r"\.\s+(?=[A-Z])", text)[0].strip()
 
 
-def is_candidate(word, prev, before_paren, vocab, strict):
-    """Whether a word in a SeaDex note looks like a group name.
-
-    In strict mode (a video description such as 'DSNP 4K DV P8 WEB-DL'), only
-    known release groups count, so capitalized source words are not groups.
-    """
+def looks_like_group(word, previous, before_paren, vocab, known_groups_only):
+    """In a video description ('DSNP 4K DV P8 WEB-DL'), only known release groups count."""
     if is_noise(word):
         return False
-    if strict:
+    if known_groups_only:
         return canon(word) in vocab
     return (canon(word) in vocab or bool(re.search(r"[A-Z0-9]", word)) or before_paren
-            or canon(prev) in ("modified", "restyled", "edited", "heavily"))
+            or canon(previous) in MODIFIER_WORDS)
 
 
-def split_units(text):
-    """Top-level segments of a note, each a list of ('word', w) and ('paren', text) units."""
+def split_segments(text):
     segments, units, depth, paren = [], [], 0, []
     for item in re.findall(r"\(|\)|,|;|&|/|[^\s(),;&/]+", text):
         if item == "(":
@@ -369,7 +377,7 @@ def split_units(text):
             if depth:
                 paren.append(item)
             else:
-                units.append(("paren", " ".join(paren)))
+                units.append(Unit(" ".join(paren), is_paren=True))
                 paren = []
         elif depth:
             paren.append(item)
@@ -377,105 +385,123 @@ def split_units(text):
             segments.append(units)
             units = []
         else:
-            units.append(("word", item))
+            units.append(Unit(item, is_paren=False))
     if paren:
-        units.append(("paren", " ".join(paren)))
+        units.append(Unit(" ".join(paren), is_paren=True))
     segments.append(units)
     return segments
 
 
-def classify(text, entry, vocab, seen, follow=True, strict=False):
-    """Subtitle level (or None) and group tokens of a SeaDex subtitle description.
-
-    A group named alone is a fan script (3). A group described in parentheses
-    gets the level of that description: 'choom (Modified NF)' is 2 and
-    'Cytox (Restyled CR)' is 1. Official sources are 1, or 2 when the same
-    segment says modified, edited or based on. A group listed in the same
-    entry is looked up in its own sentence. Only groups that set the level
-    become tokens: a group that only added typesetting ('Sunraku TS') or that
-    the note compares against ('better than Judas') does not.
+def read_segment(units, vocab, known_groups_only):
+    """'better than Judas' is compared, 'Sunraku TS' is a contributor, and
+    'Arid subs (modified kBaraka)' gives the parenthetical to Arid.
     """
-    tokens, levels = set(), []
+    mentions, loose_parens = [], []
+    i = 0
+    while i < len(units):
+        if units[i].is_paren:
+            loose_parens.append(units[i].text)
+            i += 1
+            continue
+        end = i
+        while end < len(units) and not units[end].is_paren and looks_like_group(
+            units[end].text,
+            units[end - 1].text if end and not units[end - 1].is_paren else "",
+            end + 1 < len(units) and units[end + 1].is_paren,
+            vocab,
+            known_groups_only,
+        ):
+            end += 1
+        if end == i:
+            i += 1
+            continue
+        previous = {canon(u.text) for u in units[max(i - 2, 0):i] if not u.is_paren}
+        following = units[end] if end < len(units) else None
+        paren_at = end
+        while paren_at < len(units) and not units[paren_at].is_paren and canon(units[paren_at].text) in SUBS_WORDS:
+            paren_at += 1
+        owns_paren = paren_at < len(units) and units[paren_at].is_paren
+        if previous & COMPARE_WORDS:
+            role = COMPARED
+        elif following and not following.is_paren and canon(following.text) in CONTRIB_WORDS:
+            role = CONTRIBUTOR
+        else:
+            role = SOURCE
+        name = " ".join(u.text for u in units[i:end])
+        mentions.append(Mention(name, role, units[paren_at].text if owns_paren else None))
+        i = paren_at + 1 if owns_paren else end
+    return mentions, loose_parens
+
+
+def official_level(text):
+    if not any(canon(w) in OFFICIAL for w in text.split()):
+        return None
+    return 2 if EDIT.search(text) else 1
+
+
+def subs_in(text, entry, vocab, seen, follow=True, known_groups_only=False):
+    """A group alone is level 3. A described group takes the level of its
+    description: 'choom (Modified NF)' is 2, 'Cytox (Restyled CR)' is 1.
+    An official source is 1, or 2 when the note says modified or edited.
+    """
+    groups, levels = set(), []
     if OWN_SUBS.search(text):
         levels.append(3)
     listed = {g.lower() for g in entry["groups"]}
-    for units in split_units(text):
-        words = [value for kind, value in units if kind == "word"]
-        if any(canon(w) in OFFICIAL for w in words):
-            levels.append(2 if EDIT.search(" ".join(words)) else 1)
-        i = 0
-        while i < len(units):
-            kind, value = units[i]
-            if kind == "paren":
-                # A parenthetical that no group owns, e.g. 'subs (Modified CR ...)'.
-                if any(canon(w) in OFFICIAL for w in value.split()):
-                    levels.append(2 if EDIT.search(value) else 1)
-                i += 1
+    for units in split_segments(text):
+        mentions, loose_parens = read_segment(units, vocab, known_groups_only)
+        levels.append(official_level(" ".join(u.text for u in units if not u.is_paren)))
+        levels += [official_level(paren) for paren in loose_parens]
+        for mention in mentions:
+            if mention.role != SOURCE:
                 continue
-            j = i
-            while j < len(units) and units[j][0] == "word" and is_candidate(
-                units[j][1],
-                units[j - 1][1] if j and units[j - 1][0] == "word" else "",
-                j + 1 < len(units) and units[j + 1][0] == "paren",
-                vocab,
-                strict,
-            ):
-                j += 1
-            if j == i:
-                i += 1
-                continue
-            group = " ".join(value for _, value in units[i:j])
-            before = {canon(v) for k, v in units[max(i - 2, 0):i] if k == "word"}
-            after = units[j] if j < len(units) else None
-            # The parenthetical after 'Arid subs (modified kBaraka ...)' describes Arid.
-            k = j
-            while k < len(units) and units[k][0] == "word" and canon(units[k][1]) in SUBS_WORDS:
-                k += 1
-            paren = units[k][1] if k < len(units) and units[k][0] == "paren" else None
-            if before & COMPARE_WORDS:
-                pass  # e.g. 'better than Judas': not a source of these subs
-            elif after and after[0] == "word" and canon(after[1]) in CONTRIB_WORDS:
-                pass  # this group only added typesetting, songs or fixes
-            else:
-                level = None
-                if follow and group.lower() in listed and group.lower() not in seen:
-                    level, more, _ = subs_level(group, entry, vocab, seen)
-                    tokens |= more
-                if paren is not None:
-                    paren_level, more = classify(paren, entry, vocab, seen, follow=False)
-                    tokens |= more
-                    level = paren_level if level is None else level
-                tokens.add(group)
-                levels.append(3 if level is None else level)
-            if paren is not None:
-                j = k + 1  # the parenthetical belongs to this group
-            i = j
-    return (max(levels) if levels else None), tokens
+            level = None
+            if follow and mention.name.lower() in listed and mention.name.lower() not in seen:
+                found = release_subs(mention.name, entry, vocab, seen)
+                level, groups = found.level, groups | found.groups
+            if mention.description is not None:
+                described = subs_in(mention.description, entry, vocab, seen, follow=False)
+                groups |= described.groups
+                level = described.level if level is None else level
+            groups.add(mention.name)
+            levels.append(3 if level is None else level)
+    levels = [level for level in levels if level is not None]
+    return Subs(max(levels) if levels else None, groups, text)
 
 
-def subs_level(group, entry, vocab, seen=frozenset()):
-    """Level, tokens and subs text of what SeaDex says one listed release carries."""
+def names_subs(text):
+    words = re.findall(r"[^\s(),;&/+]+", text)
+    return bool(OWN_SUBS.search(text)) or any(canon(w) in OFFICIAL or not is_noise(w) for w in words)
+
+
+def base_release(video, entry, seen):
+    for other in entry["groups"]:
+        if other.lower() not in seen and re.match(rf"{re.escape(other)}(?!\w)", video, re.I):
+            return other
+    return None
+
+
+def release_subs(group, entry, vocab, seen=frozenset()):
+    """Notes read '<group> is <video>+<subs>'. When no subs are named
+    ('Flugel is MTBB with dub'), the release takes the subs of its base release.
+    """
     seen = set(seen) | {group.lower()}
-    desc = describe(group, entry["notes"])
-    if desc is None:
-        return None, {group}, None
-    video, subs = split_video_subs(desc)
-    video, subs = first_sentence(video), first_sentence(subs)
-    words = re.findall(r"[^\s(),;&/+]+", subs)
-    if not OWN_SUBS.search(subs) and not [w for w in words if canon(w) in OFFICIAL or not is_noise(w)]:
-        # No subs named, e.g. 'Flugel is MTBB with dub': follow the release it builds on.
-        for other in entry["groups"]:
-            if other.lower() not in seen and re.match(rf"{re.escape(other)}(?!\w)", video, re.I):
-                level, more, text = subs_level(other, entry, vocab, seen)
-                # The rest can name more subs: 'Okay-Subs (JPN BD encode + GJM subtitles ...)'.
-                rest_level, rest = classify(video, entry, vocab, seen | {other.lower()}, strict=True)
-                level = rest_level if level is None else level
-                return level, {group} | more | rest, f"{other} → {text}" if text else video
-        # e.g. 'SiC is DSNP 4K DV P8 WEB-DL': the source names the subs
-        level, more = classify(video, entry, vocab, seen, strict=True)
-        return level, {group} | more, video
-    level, more = classify(subs, entry, vocab, seen)
-    return level, {group} | more, subs
+    description = description_of(group, entry["notes"])
+    if description is None:
+        return Subs(None, {group}, None)
+    video, subs = (first_sentence(part) for part in split_video_subs(description))
+    if names_subs(subs):
+        found = subs_in(subs, entry, vocab, seen)
+        return found._replace(groups=found.groups | {group})
+    base = base_release(video, entry, seen)
+    if base is None:
+        found = subs_in(video, entry, vocab, seen, known_groups_only=True)
+        return found._replace(groups=found.groups | {group})
+    inherited = release_subs(base, entry, vocab, seen)
+    rest = subs_in(video, entry, vocab, seen | {base.lower()}, known_groups_only=True)
+    level = rest.level if inherited.level is None else inherited.level
+    text = f"{base} → {inherited.text}" if inherited.text else video
+    return Subs(level, {group} | inherited.groups | rest.groups, text)
 
 
 def seadex_side(al_ids, seadex, vocab):
@@ -486,16 +512,13 @@ def seadex_side(al_ids, seadex, vocab):
             continue
         best = []
         for group in entry["best"]:
-            level, more, text = subs_level(group, entry, vocab)
-            best.append({"group": group, "level": level, "subs": text})
-            tokens |= more
-            if level is not None:
-                levels.append(level)
+            found = release_subs(group, entry, vocab)
+            best.append({"group": group, "level": found.level, "subs": found.text})
+            tokens |= found.groups
+            if found.level is not None:
+                levels.append(found.level)
         entries.append({"anilist_id": al_id, "url": f"https://releases.moe/{al_id}/", "best": best})
     return entries, (max(levels) if levels else None), tokens
-
-
-# ---------------------------------------------------------------- report
 
 
 def verdict_for(your_level, your_tokens, entries, seadex_level, seadex_tokens):
@@ -525,7 +548,7 @@ def main():
     api_key = os.environ.get("SONARR_API_KEY")
     if not api_key:
         sys.exit("error: SONARR_API_KEY is not set")
-    path_from, _, path_to = os.environ.get("MEDIA_MAP", "=").partition("=")
+    mounts = [line.split("=", 1) for line in os.environ.get("SONARR_MOUNTS", "").splitlines() if "=" in line]
 
     raw = cached("seadex.json", load_seadex, args.refresh)
     seadex, vocab = {}, set()
@@ -560,8 +583,7 @@ def main():
             samples = [group[len(group) // 2]["path"] for group in by_group.values()]
             seasons.append({"series": series, "season": number, "files": files,
                             "groups": sorted(g for g in by_group if g),
-                            "samples": [path_to + p[len(path_from):] if path_from and p.startswith(path_from) else p
-                                        for p in samples]})
+                            "samples": [host_path(p, mounts) for p in samples]})
 
     all_samples = sorted({p for s in seasons for p in s["samples"]})
     with ThreadPoolExecutor(4) as pool:
@@ -613,7 +635,6 @@ def main():
         yours = r["yours"]
         mine = "?" if yours["level"] is None else f"L{yours['level']} " + ",".join(yours["groups"][:3])
         mine += " +TS" if yours["heavy_typesetting"] else ""
-        # Show the best release with the highest level, with its own level, text and entry.
         best = [(b, e["url"]) for e in r["seadex"]["entries"] for b in e["best"]]
         theirs, link = "-", ""
         if best:

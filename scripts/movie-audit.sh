@@ -6,7 +6,6 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-# '|| true' keeps set -e from exiting silently when grep finds no match.
 CONFIG_ROOT="$(grep '^CONFIG_ROOT=' "$REPO_ROOT/.env" | cut -d= -f2 || true)"
 if [[ -z "$CONFIG_ROOT" ]]; then
     echo "error: CONFIG_ROOT not found in $REPO_ROOT/.env" >&2
