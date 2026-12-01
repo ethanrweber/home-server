@@ -73,6 +73,56 @@ the audit reads the resolution from the file's media info, not from the quality 
 
 to accept a movie as it is, add the radarr tag `audit-ok` to it. the audit skips tagged movies and shows how many it skipped.
 
+## subs audit
+
+read-only report that compares the english subtitles of each anime season in sonarr with the release that [seadex](https://releases.moe) recommends. use the upgrade rows as a worklist for manual downloads.
+
+```
+bash scripts/subs-audit.sh
+bash scripts/subs-audit.sh --verdict upgrade   # one verdict only
+bash scripts/subs-audit.sh --all               # every season, matches too
+bash scripts/subs-audit.sh --json              # full detail, with every subtitle track
+bash scripts/subs-audit.sh --refresh           # download the seadex data again
+```
+
+the wrapper finds sonarr the same way as the season audit. it also needs `mkvmerge`, from `sudo apt install mkvtoolnix`.
+
+the audit uses three sources:
+
+- sonarr gives the anime series (genre `Anime` or series type anime) and their files. specials are not included.
+- `mkvmerge -J` reads the track headers of one file for each season and release group. it does not read the full file.
+- seadex gives its recommended releases, and the [Fribb anime-lists](https://github.com/Fribb/anime-lists) map links tvdb seasons to seadex entries. the audit keeps both downloads for 24 hours in `~/.cache/subs-audit/`. it sends no titles from the library.
+
+each side gets a subtitle level:
+
+| level | your files | seadex's best release |
+|---|---|---|
+| 3 | a track names a fansub group, and the script does not start from an official file. | the note names a fansub group and no official source. |
+| 2 | a track names a fansub group, but the script header shows a crunchyroll, erai-raws or horriblesubs base. | the note says "modified CR", "fansub based on CR" or "full fansub treatment". |
+| 1 | the english dialogue subs name no group. | the subs are official. they can be restyled or have extra typesetting. |
+| 0 | the file has no english dialogue track. signs and songs tracks, and sidecar `.srt` files from bazarr, do not count. | — |
+
+only dialogue tracks set your level. a signs and songs track that names a group does not tell who made the dialogue subs. a track with no language tag counts as english only when its name has a word such as `english`, `full`, `dialogue` or `subtitles`, or its script title has `english`. a track with no language tag and no name does not count.
+
+`+TS` after your level means that an english track has more than 1,500 lines in an episode. official tracks have about 250 to 450 lines, so a high count shows heavy typesetting.
+
+each season gets one verdict:
+
+- **upgrade** (`upgrade`): seadex's level is higher than yours. `Gap` is the difference, and the table sorts by it.
+- **different fansub** (`different-fansub`): both sides have fansubs, from different groups. compare them manually.
+- **check** (`check`): the seadex entry has no note that the audit can read. open the link.
+- **have seadex subs** (`have-seadex-subs`): your track names, script credits or release group contain a group that seadex names for its best subs. a re-encode that carries the seadex subs gets this verdict too.
+- **ok** (`ok`): seadex's best release has official subs, and yours are as good.
+- **no seadex** (`no-seadex`): seadex has no entry for the season.
+
+the default output shows upgrade, different fansub and check. `Link` opens the seadex entry, and its notes tell which subs each release uses.
+
+the levels are estimates from track names, script headers and free-text notes. before you download an upgrade, read the seadex note. known limits:
+
+- the audit reads one sample file for each release group in a season.
+- a muxer tag on official subs, such as `[LUMi]`, gives a file level 2 or 3.
+- a short seadex note, such as "+Kaizoku", gives level 3, also when that group edits official subs.
+
 ## watch history
 
 tautulli's web ui lists individual plays but can't group them, so this rolls episode plays up per series:
