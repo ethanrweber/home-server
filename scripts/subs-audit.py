@@ -73,8 +73,15 @@ englishus crunchyrollsubtitles ccsubtitle qc tlc check checking also same errors
 aegisub file comics season final series second part cour dualaudio hi10 10bit 8bit
 flac aac opus ac3 eac3 dts truehd atmos 4k dv hdr sdr p5 p7 p8 dovi hevc avc x264
 x265 h264 h265 av1 bdrip dcp revised original their version borrowed languages
-typos such mostly
+typos such mostly uhd hybrid japanese chinese korean remaster remastered uhdbd
+dvdrip vhs laserdisc ld source master upscale upscaled ai multi subbed softsubs
+hardsubs hardsubbed raw
 """.split())
+
+# Words that can stand between a group and the parenthetical that describes it.
+SUBS_WORDS = {"subs", "sub", "subtitles", "subtitle", "script", "scripts"}
+# A group named just after one of these is compared, not used: 'better than Judas'.
+COMPARE_WORDS = {"than", "over", "unlike", "vs", "versus", "instead", "compared", "except", "not"}
 
 # Official sources. A track or a SeaDex note naming only these has official subs.
 OFFICIAL = set("""
@@ -144,10 +151,15 @@ def cached(name, loader, refresh):
     """Return the cached JSON file, or call loader() and cache its result."""
     path = CACHE_DIR / name
     if not refresh and path.exists() and time.time() - path.stat().st_mtime < CACHE_HOURS * 3600:
-        return json.loads(path.read_text())
+        try:
+            return json.loads(path.read_text())
+        except json.JSONDecodeError:
+            pass  # a damaged cache file: download again
     data = loader()
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data))
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(data))
+    os.replace(temp, path)  # atomic, so an interrupted write never leaves half a file
     return data
 
 
@@ -223,17 +235,35 @@ def credit_tokens(info, official_base):
 def is_show_name(token, series_title):
     """True for a token that is the show's own name, e.g. 'Kizumonogatari' on Monogatari."""
     key, show = canon(token), canon(series_title)
+    if not key or not show:  # e.g. a title in Japanese script has no a-z or 0-9
+        return False
     words = {canon(w) for w in token.split()}
-    return key in show or show in key or words <= {canon(w) for w in series_title.split()}
+    return (len(key) >= 3 and key in show) or show in key or words <= {canon(w) for w in series_title.split()}
+
+
+ENGLISH_HINT = re.compile(r"\b(eng(lish)?|full|dialog(ue)?|subtitles?|subs|signs?|songs?|honorifics|sdh|cc)\b", re.I)
+PARTIAL_TRACK = re.compile(r"\b(signs?|songs?|forced)\b", re.I)
 
 
 def is_english(props):
     lang = (props.get("language") or "").lower()
     if lang in ("eng", "enm") or (props.get("language_ietf") or "").lower().startswith("en"):
         return True
+    name = props.get("track_name") or ""
     if lang in ("", "und"):
-        return True
-    return bool(re.search(r"\beng(lish)?\b", props.get("track_name") or "", re.I))
+        # An untagged track counts only when its name or script title points to English.
+        return bool(ENGLISH_HINT.search(name)) or "english" in script_info(props).get("title", "").lower()
+    return bool(re.search(r"\beng(lish)?\b", name, re.I))
+
+
+def is_partial(props):
+    """True for a signs, songs or forced track, which does not hold the dialogue.
+
+    Only the track name counts: muxers often set the forced flag on the full
+    dialogue track so that players show it with Japanese audio.
+    """
+    name = props.get("track_name") or ""
+    return bool(PARTIAL_TRACK.search(name)) and not re.search(r"\b(full|dialog(ue)?)\b", name, re.I)
 
 
 def read_subtitle_tracks(path):
@@ -249,13 +279,23 @@ def read_subtitle_tracks(path):
 
 
 def analyze_tracks(tracks, series_title):
-    """Level, group tokens and per-track detail for the English tracks of one file."""
+    """Level, group tokens and per-track detail for the English tracks of one file.
+
+    Only dialogue tracks set the level and the tokens. A signs or forced track
+    named for a group says nothing about who made the dialogue subs.
+    """
     level, tokens, heavy_ts, detail = 0, set(), False, []
     for props in tracks:
         if not is_english(props):
             continue
         name = props.get("track_name") or ""
         events = int(props.get("tag_number_of_frames") or 0)
+        if props.get("codec_id", "") in TEXT_CODECS:
+            heavy_ts = heavy_ts or events > HEAVY_TS_EVENTS
+        if is_partial(props):
+            detail.append({"name": name, "codec": props.get("codec_id"), "language": props.get("language"),
+                           "events": events, "level": None, "groups": [], "partial": True})
+            continue
         track_level, track_tokens = 1, []
         if props.get("codec_id", "") in TEXT_CODECS:
             info = script_info(props)
@@ -266,7 +306,6 @@ def analyze_tracks(tracks, series_title):
                                                 if not is_show_name(t, series_title)]
             if track_tokens:
                 track_level = 2 if official_base else 3
-            heavy_ts = heavy_ts or events > HEAVY_TS_EVENTS
         level = max(level, track_level)
         tokens.update(track_tokens)
         detail.append({"name": name, "codec": props.get("codec_id"), "language": props.get("language"),
@@ -302,10 +341,16 @@ def first_sentence(text):
     return re.split(r"\.\s+(?=[A-Z])", text)[0].strip()
 
 
-def is_candidate(word, prev, before_paren, vocab):
-    """Whether a word in a SeaDex note looks like a group name."""
+def is_candidate(word, prev, before_paren, vocab, strict):
+    """Whether a word in a SeaDex note looks like a group name.
+
+    In strict mode (a video description such as 'DSNP 4K DV P8 WEB-DL'), only
+    known release groups count, so capitalized source words are not groups.
+    """
     if is_noise(word):
         return False
+    if strict:
+        return canon(word) in vocab
     return (canon(word) in vocab or bool(re.search(r"[A-Z0-9]", word)) or before_paren
             or canon(prev) in ("modified", "restyled", "edited", "heavily"))
 
@@ -338,14 +383,16 @@ def split_units(text):
     return segments
 
 
-def classify(text, entry, vocab, seen, follow=True):
+def classify(text, entry, vocab, seen, follow=True, strict=False):
     """Subtitle level (or None) and group tokens of a SeaDex subtitle description.
 
     A group named alone is a fan script (3). A group described in parentheses
     gets the level of that description: 'choom (Modified NF)' is 2 and
     'Cytox (Restyled CR)' is 1. Official sources are 1, or 2 when the same
     segment says modified, edited or based on. A group listed in the same
-    entry is looked up in its own sentence.
+    entry is looked up in its own sentence. Only groups that set the level
+    become tokens: a group that only added typesetting ('Sunraku TS') or that
+    the note compares against ('better than Judas') does not.
     """
     tokens, levels = set(), []
     if OWN_SUBS.search(text):
@@ -362,7 +409,6 @@ def classify(text, entry, vocab, seen, follow=True):
                 # A parenthetical that no group owns, e.g. 'subs (Modified CR ...)'.
                 if any(canon(w) in OFFICIAL for w in value.split()):
                     levels.append(2 if EDIT.search(value) else 1)
-                tokens |= classify(value, entry, vocab, seen, follow=False)[1]
                 i += 1
                 continue
             j = i
@@ -371,27 +417,37 @@ def classify(text, entry, vocab, seen, follow=True):
                 units[j - 1][1] if j and units[j - 1][0] == "word" else "",
                 j + 1 < len(units) and units[j + 1][0] == "paren",
                 vocab,
+                strict,
             ):
                 j += 1
             if j == i:
                 i += 1
                 continue
             group = " ".join(value for _, value in units[i:j])
-            tokens.add(group)
+            before = {canon(v) for k, v in units[max(i - 2, 0):i] if k == "word"}
             after = units[j] if j < len(units) else None
-            if after and after[0] == "word" and canon(after[1]) in CONTRIB_WORDS:
+            # The parenthetical after 'Arid subs (modified kBaraka ...)' describes Arid.
+            k = j
+            while k < len(units) and units[k][0] == "word" and canon(units[k][1]) in SUBS_WORDS:
+                k += 1
+            paren = units[k][1] if k < len(units) and units[k][0] == "paren" else None
+            if before & COMPARE_WORDS:
+                pass  # e.g. 'better than Judas': not a source of these subs
+            elif after and after[0] == "word" and canon(after[1]) in CONTRIB_WORDS:
                 pass  # this group only added typesetting, songs or fixes
-            elif follow and group.lower() in listed and group.lower() not in seen:
-                level, more, _ = subs_level(group, entry, vocab, seen)
-                tokens |= more
-                levels.append(3 if level is None else level)
-            elif after and after[0] == "paren":
-                level, more = classify(after[1], entry, vocab, seen, follow=False)
-                tokens |= more
-                levels.append(3 if level is None else level)
-                j += 1  # the parenthetical describes this group
             else:
-                levels.append(3)
+                level = None
+                if follow and group.lower() in listed and group.lower() not in seen:
+                    level, more, _ = subs_level(group, entry, vocab, seen)
+                    tokens |= more
+                if paren is not None:
+                    paren_level, more = classify(paren, entry, vocab, seen, follow=False)
+                    tokens |= more
+                    level = paren_level if level is None else level
+                tokens.add(group)
+                levels.append(3 if level is None else level)
+            if paren is not None:
+                j = k + 1  # the parenthetical belongs to this group
             i = j
     return (max(levels) if levels else None), tokens
 
@@ -410,11 +466,13 @@ def subs_level(group, entry, vocab, seen=frozenset()):
         for other in entry["groups"]:
             if other.lower() not in seen and re.match(rf"{re.escape(other)}(?!\w)", video, re.I):
                 level, more, text = subs_level(other, entry, vocab, seen)
-                _, rest = classify(video[len(other):], entry, vocab, seen | {other.lower()})
-                if level is None:
-                    level = classify(video, entry, vocab, seen | {other.lower()})[0]
+                # The rest can name more subs: 'Okay-Subs (JPN BD encode + GJM subtitles ...)'.
+                rest_level, rest = classify(video, entry, vocab, seen | {other.lower()}, strict=True)
+                level = rest_level if level is None else level
                 return level, {group} | more | rest, f"{other} → {text}" if text else video
-        subs = video  # e.g. 'SiC is DSNP 4K DV P8 WEB-DL': the source names the subs
+        # e.g. 'SiC is DSNP 4K DV P8 WEB-DL': the source names the subs
+        level, more = classify(video, entry, vocab, seen, strict=True)
+        return level, {group} | more, video
     level, more = classify(subs, entry, vocab, seen)
     return level, {group} | more, subs
 
@@ -554,13 +612,15 @@ def main():
         yours = r["yours"]
         mine = "?" if yours["level"] is None else f"L{yours['level']} " + ",".join(yours["groups"][:3])
         mine += " +TS" if yours["heavy_typesetting"] else ""
-        best = [b for e in r["seadex"]["entries"] for b in e["best"]]
-        theirs = "-"
+        # Show the best release with the highest level, with its own level, text and entry.
+        best = [(b, e["url"]) for e in r["seadex"]["entries"] for b in e["best"]]
+        theirs, link = "-", ""
         if best:
-            first = best[0]
-            level = "?" if r["seadex"]["level"] is None else f"L{r['seadex']['level']}"
-            theirs = f"{level} {first['group']}: {first['subs'] or '(no note)'}"
-        link = r["seadex"]["entries"][0]["url"] if r["seadex"]["entries"] else ""
+            top, link = max(best, key=lambda pair: -1 if pair[0]["level"] is None else pair[0]["level"])
+            level = "?" if top["level"] is None else f"L{top['level']}"
+            theirs = f"{level} {top['group']}: {top['subs'] or '(no note)'}"
+        elif r["seadex"]["entries"]:
+            link = r["seadex"]["entries"][0]["url"]
         print(f"{r['series'][:30]:<30} {r['season']:>2} {r['files']:>3}  {mine[:24]:<24} {theirs[:46]:<46}"
               f" {r['gap'] or '':>3}  {r['verdict']:<16} {link}")
     summary = ", ".join(f"{counts[v]} {v}" for v in VERDICT_ORDER)

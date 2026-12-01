@@ -99,8 +99,10 @@ each side gets a subtitle level:
 |---|---|---|
 | 3 | a track names a fansub group, and the script does not start from an official file. | the note names a fansub group and no official source. |
 | 2 | a track names a fansub group, but the script header shows a crunchyroll, erai-raws or horriblesubs base. | the note says "modified CR", "fansub based on CR" or "full fansub treatment". |
-| 1 | the english subs name no group. | the subs are official. they can be restyled or have extra typesetting. |
-| 0 | the file has no english subtitle track. sidecar `.srt` files from bazarr do not count. | — |
+| 1 | the english dialogue subs name no group. | the subs are official. they can be restyled or have extra typesetting. |
+| 0 | the file has no english dialogue track. signs and songs tracks, and sidecar `.srt` files from bazarr, do not count. | — |
+
+only dialogue tracks set your level. a signs and songs track that names a group does not tell who made the dialogue subs. a track with no language tag counts as english only when its name or script title says so.
 
 `+TS` after your level means that an english track has more than 1,500 lines in an episode. official tracks have about 250 to 450 lines, so a high count shows heavy typesetting.
 
