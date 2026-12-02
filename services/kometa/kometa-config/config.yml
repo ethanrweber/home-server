@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/kometa-team/kometa/nightly/json-schema/config-schema.json
+# kometa.yml mounts this file read-only over /config/config.yml. the mount holds the old file until
+# the container restarts, so after an edit run: docker compose restart kometa
+# <<name>> values are config secrets. kometa.yml sets them from .env.
+# the docs for each default file are at https://kometa.wiki/en/latest/defaults/guide/
+
+plex:
+  url: <<plexurl>> # the editor schema flags this as an invalid url. kometa replaces it before it reads the url
+  token: <<plextoken>>
+  # do not add clean_bundles, empty_trash, optimize, or db_cache: they change the plex server itself
+
+tmdb:
+  apikey: <<tmdbkey>>
+  region: US # the tmdb charts use this region
+
+# no radarr or sonarr section: kometa cannot add items to them without one
+
+libraries:
+  Movies:
+    template_variables:
+      use_separator: false # separators are empty header collections, and plex shows them badly
+    collection_files:
+      - default: basic # smart collection: Newly Released (last 90 days)
+      - default: imdb # IMDb Popular, Top 250
+        template_variables:
+          use_lowest: false # IMDb Lowest Rated
+      - default: tmdb # TMDb Popular, Top Rated, Trending
+      - default: letterboxd # well-known lists on letterboxd. only the lists turned on below
+        template_variables:
+          use_all: false
+          minimum_items: 3
+          use_sight_sound: true # Sight & Sound Greatest Films
+          use_rogerebert: true # Roger Ebert's Great Movies
+          use_science: true # Top 250 Sci-Fi Films
+          use_horror: true # Top 250 Horror
+          use_animation: true # Top 250 Animation
+          use_international: true # Top 250 International
+          use_documentaries: true # Top 250 Documentaries
+          use_women_directors: true # Top 250 Women-Directed
+          use_black_directors: true # Top 250 Black-Directed
+      - default: franchise # one collection per tmdb collection with 2 or more movies in the library. kept if the count drops
+        template_variables:
+          # kometa manages any collection that has the same name as one of its own. these tmdb
+          # collections have hand-made plex collections, so kometa must not make them
+          exclude:
+            - 230 # The Godfather Collection. kometa names it "The Godfather", the name of the hand-made one
+            - 10 # Star Wars Collection. kometa makes "Star Wars: Skywalker Saga" next to the hand-made "Star Wars"
+      - file: /config/collections/letterboxd.yml # letterboxd community lists
+  TV Shows:
+    template_variables:
+      use_separator: false
+    collection_files:
+      - default: basic # smart collections: Newly Released (last 90 days), New Episodes (last 7 days)
+      - default: imdb # IMDb Popular, Top 250
+      - default: tmdb # TMDb Popular, Top Rated, Trending, Airing Today, On The Air
+      - default: franchise # curated show franchises, for example Star Trek
+        template_variables:
+          exclude:
+            - 85536 # Star Wars. not wanted: the Movies library has a hand-made Star Wars collection
+
+settings:
+  # kometa 2.5.5 already sets these three to false. they stay here so that a change to an upstream
+  # default cannot write asset folders, downloaded posters, or reports into CONFIG_ROOT
+  create_asset_folders: false
+  download_url_assets: false
+  save_report: false

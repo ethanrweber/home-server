@@ -9,6 +9,7 @@ include:
   - path: ./services/gluetun-qbittorrent-port-manager.yml
   - path: ./services/gluetun.yml
   - path: ./services/homepage/homepage.yml
+  - path: ./services/kometa/kometa.yml
   - path: ./services/portainer/portainer.yml
   - path: ./services/profilarr/profilarr.yml
   - path: ./services/prowlarr/prowlarr.yml
