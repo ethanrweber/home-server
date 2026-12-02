@@ -16,6 +16,7 @@ services:
       - KOMETA_PLEXURL=${PLEX_URL}
       - KOMETA_PLEXTOKEN=${PLEX_TOKEN}
       - KOMETA_TMDBKEY=${TMDB_API_KEY}
+      - KOMETA_TAUTULLIKEY=${TAUTULLI_API_KEY}
     volumes:
       - ${CONFIG_ROOT}/Kometa/config:/config # kometa writes its logs and cache next to config.yml
       - ./kometa-config/config.yml:/config/config.yml:ro # repo-managed; shadows the CONFIG_ROOT copy. restart kometa after an edit

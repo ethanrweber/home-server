@@ -13,6 +13,10 @@ tmdb:
   apikey: <<tmdbkey>>
   region: US # the tmdb charts use this region
 
+tautulli: # for the Plex Popular collections (play history of all users)
+  url: http://ts-tautulli:8181 # tautulli uses the network of its tailscale sidecar, on the stack network
+  apikey: <<tautullikey>>
+
 # no radarr or sonarr section: kometa cannot add items to them without one
 
 libraries:
@@ -25,6 +29,10 @@ libraries:
         template_variables:
           use_lowest: false # IMDb Lowest Rated
       - default: tmdb # TMDb Popular, Top Rated, Trending
+      - default: tautulli # Plex Popular: the titles with the most viewers in the last 30 days
+        template_variables:
+          use_watched: false # Plex Watched (most plays)
+          list_size: 10 # with fewer titles, fewer of them have only 1 viewer
       - default: letterboxd # well-known lists on letterboxd. only the lists turned on below
         template_variables:
           use_all: false
@@ -46,6 +54,7 @@ libraries:
             - 230 # The Godfather Collection. kometa names it "The Godfather", the name of the hand-made one
             - 10 # Star Wars Collection. kometa makes "Star Wars: Skywalker Saga" next to the hand-made "Star Wars"
       - file: /config/collections/letterboxd.yml # letterboxd community lists
+      - file: /config/collections/seasonal.yml # holiday collections, each in its own date range
   TV Shows:
     template_variables:
       use_separator: false
@@ -53,12 +62,20 @@ libraries:
       - default: basic # smart collections: Newly Released (last 90 days), New Episodes (last 7 days)
       - default: imdb # IMDb Popular, Top 250
       - default: tmdb # TMDb Popular, Top Rated, Trending, Airing Today, On The Air
+      - default: tautulli # Plex Popular
+        template_variables:
+          use_watched: false
+          list_size: 10
       - default: franchise # curated show franchises, for example Star Trek
         template_variables:
           exclude:
             - 85536 # Star Wars. not wanted: the Movies library has a hand-made Star Wars collection
 
 settings:
+  # days that kometa keeps an id lookup, for example a letterboxd film and its tmdb id (default 60).
+  # these ids almost never change, so a long time saves thousands of page requests. the lists
+  # themselves are read again at each run. tmdb data has its own setting under tmdb
+  cache_expiration: 365
   # kometa 2.5.5 already sets these three to false. they stay here so that a change to an upstream
   # default cannot write asset folders, downloaded posters, or reports into CONFIG_ROOT
   create_asset_folders: false

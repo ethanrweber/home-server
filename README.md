@@ -200,7 +200,8 @@ the scrutiny images are pinned, so `docker compose pull` does not update them. [
 - the config is [kometa-config/config.yml](services/kometa/kometa-config/config.yml). kometa.yml mounts it read-only over the copy in `${CONFIG_ROOT}`. the mount holds the old file until the container restarts, so after an edit run `docker compose restart kometa`.
 - collection files of your own, such as the letterboxd lists, are in [kometa-config/collections/](services/kometa/kometa-config/collections/). kometa.yml mounts that folder, so a change there needs no restart.
 - kometa manages any existing collection that has the same name as one of its collections (the match ignores case). to keep kometa away from a hand-made collection, exclude it in config.yml.
-- the secrets are `PLEX_URL`, `PLEX_TOKEN`, and `TMDB_API_KEY` in `.env`. `config.yml` reads them as `<<plexurl>>`, `<<plextoken>>`, and `<<tmdbkey>>`.
+- holiday collections are in [kometa-config/collections/seasonal.yml](services/kometa/kometa-config/collections/seasonal.yml). each one exists only in its date range, and is a row on the home screen of all users while it exists.
+- the secrets are `PLEX_URL`, `PLEX_TOKEN`, `TMDB_API_KEY`, and `TAUTULLI_API_KEY` in `.env`. `config.yml` reads them as `<<plexurl>>`, `<<plextoken>>`, `<<tmdbkey>>`, and `<<tautullikey>>`. a new secret goes into the `environment` list of kometa.yml too, and then the container must be recreated: `docker compose up -d kometa`.
 - kometa cannot add movies or shows to radarr or sonarr. the config has no connection to them, and `KOMETA_NO_MISSING` turns off all missing-item actions.
 - kometa puts the `Kometa` label on each collection that it manages. to remove its collections, filter the plex collections by that label and delete them.
 

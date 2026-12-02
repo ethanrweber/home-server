@@ -1,0 +1,23 @@
+# holiday collections, for the Movies library. kometa.yml mounts this folder read-only, so an edit
+# here applies at the next run without a restart.
+#
+# each collection:
+# - exists only in the date range of its schedule. kometa makes it on the first run in the range,
+#   and delete_not_scheduled deletes it on the first run after the range
+# - is a row on your home screen (visible_home) and on the home screen of each user that you share
+#   the server with (visible_shared), while it exists
+# - has a sort title that starts with !005_, so it is first in the Collections tab
+# - contains only the films of the list that are in the library, and needs minimum_items of them
+
+collections:
+  Christmas Movies:
+    letterboxd_list: https://letterboxd.com/gregor_mendel/list/christmas-movies/ # not _details: the list description is personal
+    summary: Christmas movies in this library, from a Letterboxd list of more than 1,600 Christmas films. Here in December only.
+    schedule: range(12/01-12/31)
+    delete_not_scheduled: true
+    visible_home: true
+    visible_shared: true
+    sort_title: "!005_Christmas Movies"
+    sync_mode: sync
+    minimum_items: 3
+    delete_below_minimum: true
