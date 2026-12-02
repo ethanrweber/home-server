@@ -38,7 +38,7 @@ libraries:
           use_documentaries: true # Top 250 Documentaries
           use_women_directors: true # Top 250 Women-Directed
           use_black_directors: true # Top 250 Black-Directed
-      - default: franchise # one collection per tmdb collection with 2 or more movies in the library
+      - default: franchise # one collection per tmdb collection with 2 or more movies in the library. kept if the count drops
         template_variables:
           # kometa manages any collection that has the same name as one of its own. these tmdb
           # collections have hand-made plex collections, so kometa must not make them
@@ -56,11 +56,11 @@ libraries:
       - default: franchise # curated show franchises, for example Star Trek
         template_variables:
           exclude:
-            - 85536 # Star Wars. the hand-made movie collection has the same name
+            - 85536 # Star Wars. not wanted: the Movies library has a hand-made Star Wars collection
 
 settings:
-  # the defaults of these three settings write files into this directory: an asset folder and a
-  # downloaded poster for each collection, and a report for each library
+  # kometa 2.5.5 already sets these three to false. they stay here so that a change to an upstream
+  # default cannot write asset folders, downloaded posters, or reports into CONFIG_ROOT
   create_asset_folders: false
   download_url_assets: false
   save_report: false

@@ -7,7 +7,8 @@ cd "$(dirname "$0")/.."
 printf "%-8s %-15s %s\n" "HOST" "CONTAINER" "SERVICE"
 printf "%-8s %-15s %s\n" "----" "---------" "-------"
 
-grep -rn '^\s*- .*[0-9]:[0-9]' services/ --include="*.yml" | grep -v '/dev/' | while IFS= read -r line; do
+# a port line starts with a number (- 8080:8080), so env lines such as - KOMETA_TIMES=01:00 do not match
+grep -rn '^\s*- "*[0-9][0-9]*:[0-9]' services/ --include="*.yml" | grep -v '/dev/' | while IFS= read -r line; do
   file=$(echo "$line" | cut -d: -f1 | sed 's|services/||;s|\.yml||;s|.*/||')
   content=$(echo "$line" | cut -d: -f3-)
   host_port=$(echo "$content" | sed 's/[" -]//g' | cut -d: -f1)

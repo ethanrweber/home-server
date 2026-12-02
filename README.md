@@ -210,6 +210,8 @@ to run kometa once now, instead of at the scheduled time:
 docker compose run --rm -e KOMETA_RUN=true kometa
 ```
 
+do not start a manual run close to the scheduled time. kometa cannot stop two runs that overlap, and a run with an empty cache takes about 15 minutes.
+
 to check the config and the plex and tmdb connections without a change to plex:
 
 ```
