@@ -33,6 +33,8 @@ libraries:
         template_variables:
           use_watched: false # Plex Watched (most plays)
           list_size: 10 # with fewer titles, fewer of them have only 1 viewer
+          visible_home_popular: true # a row on your home screen
+          visible_shared_popular: true # and on the home screen of each user that you share the server with
       - default: letterboxd # well-known lists on letterboxd. only the lists turned on below
         template_variables:
           use_all: false
@@ -66,6 +68,8 @@ libraries:
         template_variables:
           use_watched: false
           list_size: 10
+          visible_home_popular: true
+          visible_shared_popular: true
       - default: franchise # curated show franchises, for example Star Trek
         template_variables:
           exclude:
