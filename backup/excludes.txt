@@ -7,6 +7,7 @@ $CONFIG_ROOT/**/MediaCover
 $CONFIG_ROOT/**/logs
 $CONFIG_ROOT/**/cache
 $CONFIG_ROOT/**/logs.db*
+$CONFIG_ROOT/Kometa/config/config.cache*
 
 # the apps' own backup zips. they are redundant, because the backup includes the databases. zips
 # do not deduplicate, so they can fill the b2 free tier

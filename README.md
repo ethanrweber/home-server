@@ -194,6 +194,32 @@ http://<vm-ip>:8085/smokeping/?displaymode=a&start=-24h&end=now&target=Tailnet.A
 
 the scrutiny images are pinned, so `docker compose pull` does not update them. [services/scrutiny/collector/README.md](services/scrutiny/collector/README.md) has the files for the other machine, the installation steps, and the update steps.
 
+# kometa
+[kometa](https://kometa.wiki) builds plex collections from charts and lists, for example "TMDb Trending" and one collection for each tmdb franchise. it has no web ui and publishes no ports. it runs once each day, at the `KOMETA_TIMES` value in [kometa.yml](services/kometa/kometa.yml).
+
+- the config is [kometa-config/config.yml](services/kometa/kometa-config/config.yml). kometa.yml mounts it read-only over the copy in `${CONFIG_ROOT}`. the mount holds the old file until the container restarts, so after an edit run `docker compose restart kometa`.
+- collection files of your own, such as the letterboxd lists, are in [kometa-config/collections/](services/kometa/kometa-config/collections/). kometa.yml mounts that folder, so a change there needs no restart.
+- kometa manages any existing collection that has the same name as one of its collections (the match ignores case). to keep kometa away from a hand-made collection, exclude it in config.yml.
+- the secrets are `PLEX_URL`, `PLEX_TOKEN`, and `TMDB_API_KEY` in `.env`. `config.yml` reads them as `<<plexurl>>`, `<<plextoken>>`, and `<<tmdbkey>>`.
+- kometa cannot add movies or shows to radarr or sonarr. the config has no connection to them, and `KOMETA_NO_MISSING` turns off all missing-item actions.
+- kometa puts the `Kometa` label on each collection that it manages. to remove its collections, filter the plex collections by that label and delete them.
+
+to run kometa once now, instead of at the scheduled time:
+
+```
+docker compose run --rm -e KOMETA_RUN=true kometa
+```
+
+to check the config and the plex and tmdb connections without a change to plex:
+
+```
+docker compose run --rm -e KOMETA_RUN=true -e KOMETA_VALIDATE=true -e KOMETA_VALIDATE_LEVEL=full kometa
+```
+
+the log of the last run is `${CONFIG_ROOT}/Kometa/config/logs/meta.log`.
+
+kometa finds the movie franchises from tmdb ids in its cache, `config.cache`. a run fills the cache, and the backup does not include it. so when the cache is empty, the first run skips the movie franchises ("No TMDb ID for Guid" in the log), and the next run makes them.
+
 # backups
 a systemd timer backs up this checkout, the appdata, and the books and music libraries to backblaze b2 with restic each night. [backup/README.md](backup/README.md) describes how it works, how to install it, and how to restore.
 

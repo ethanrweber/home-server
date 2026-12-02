@@ -1,0 +1,38 @@
+# collections from letterboxd community lists, for the Movies library (letterboxd has no tv series).
+# kometa.yml mounts this folder read-only, so an edit here applies at the next run without a restart.
+#
+# each collection:
+# - contains only the films of the list that are in the library
+# - keeps the order of the list, and copies the list description into the plex summary
+# - exists only while the library has at least minimum_items films of the list
+
+collections:
+  Monochrome and Colour Switcheroos:
+    letterboxd_list_details: https://letterboxd.com/mcp_daskino/list/monochrome-and-colour-switcheroos-films-with/
+    collection_order: custom
+    sync_mode: sync
+    minimum_items: 3
+
+  Movies Where Everything Would've Been Chill If Society Wasn't So Weird About Teenage Girls:
+    letterboxd_list_details: https://letterboxd.com/solielately/list/movies-where-everything-wouldve-been-chill/
+    collection_order: custom
+    sync_mode: sync
+    minimum_items: 3
+
+  Help! I Got Too Horny and Now Everything's Bad:
+    letterboxd_list_details: https://letterboxd.com/sk8_blanchett/list/help-i-got-too-horny-and-now-everythings/
+    collection_order: custom
+    sync_mode: sync
+    minimum_items: 3
+
+  You're Not the Same Person Once the Film Has Finished:
+    letterboxd_list_details: https://letterboxd.com/andredenervaux/list/youre-not-the-same-person-once-the-film-has/
+    collection_order: custom
+    sync_mode: sync
+    minimum_items: 3
+
+  Horrors at the Dining Table:
+    letterboxd_list_details: https://letterboxd.com/jadesmaddy/list/horrors-at-the-dining-table/
+    collection_order: custom
+    sync_mode: sync
+    minimum_items: 3

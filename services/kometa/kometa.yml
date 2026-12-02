@@ -1,0 +1,23 @@
+---
+# kometa builds plex collections from charts and lists (tmdb, imdb, and others). it has no web ui
+# and publishes no ports: it only connects out, to plex and to the list sites. see README.md
+services:
+  kometa:
+    image: lscr.io/linuxserver/kometa:latest
+    container_name: kometa
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/Chicago
+      - KOMETA_TIMES=01:00 # daily run. plex maintenance starts at 02:00, and the backup stops the stack at 04:30
+      - KOMETA_NO_MISSING=true # turns off all missing-item actions: no radarr or sonarr adds, no missing lists in the log
+      - KOMETA_READ_ONLY_CONFIG=true # by default kometa rewrites config.yml on each run. the mount below is read-only
+      # config secrets: config.yml reads KOMETA_<NAME> as <<name>>. set the values in .env
+      - KOMETA_PLEXURL=${PLEX_URL}
+      - KOMETA_PLEXTOKEN=${PLEX_TOKEN}
+      - KOMETA_TMDBKEY=${TMDB_API_KEY}
+    volumes:
+      - ${CONFIG_ROOT}/Kometa/config:/config # kometa writes its logs and cache next to config.yml
+      - ./kometa-config/config.yml:/config/config.yml:ro # repo-managed; shadows the CONFIG_ROOT copy. restart kometa after an edit
+      - ./kometa-config/collections:/config/collections:ro # repo-managed collection files. a folder mount, so edits need no restart
+    restart: unless-stopped
