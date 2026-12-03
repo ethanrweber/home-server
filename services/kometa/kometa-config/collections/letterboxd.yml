@@ -2,51 +2,127 @@
 # kometa.yml mounts this folder read-only, so an edit here applies at the next run without a restart.
 #
 # each collection:
-# - contains only the films of the list that are in the library
-# - keeps the order of the list, and copies the list description into the plex summary
+# - has the title of the list. styled letters become plain letters, and decorative emoji and
+#   symbols are removed, so that all plex apps can show the title
+# - contains only the films of the list that are in the library, in the order of the list
+# - has its own summary, not the list description, because list descriptions often talk to
+#   letterboxd commenters. the summary keeps the words of the list author that describe the films
+#   where possible, and ends with "(<username> on Letterboxd)" to credit the author
 # - exists only while the library has at least minimum_items films of the list. if the count drops
 #   below minimum_items, delete_below_minimum deletes the collection. without it, kometa keeps the
 #   collection with the films that are left
 # - has a sort title that starts with !030_. plex sorts these collections after the kometa charts
 #   (!010_, !020_) and before the hand-made collections, which have no prefix. put quotes around
 #   the sort title, because yaml reads a value that starts with ! as a tag
+#
+# to rename a collection that exists, rename it in plex first, then change its name here.
+# kometa finds a collection by its title, so a new name alone makes a second collection.
 
 collections:
-  Monochrome and Colour Switcheroos:
-    letterboxd_list_details: https://letterboxd.com/mcp_daskino/list/monochrome-and-colour-switcheroos-films-with/
-    sort_title: "!030_Monochrome and Colour Switcheroos"
+  "Monochrome and Colour Switcheroos: Films with Both Colour and Monochrome Sequences":
+    letterboxd_list: https://letterboxd.com/mcp_daskino/list/monochrome-and-colour-switcheroos-films-with/
+    summary: >-
+      Films that feature the use of both black and white/sepia sequences and colour sequences. This
+      includes usages of short-albeit-significant scenes or sequences with just a splash of colour
+      used for dramatic/stylistic effect in monochrome films (e.g. Schindler's List or Sin City).
+      (mcp_daskino on Letterboxd)
+    sort_title: "!030_Monochrome and Colour Switcheroos: Films with Both Colour and Monochrome Sequences"
     collection_order: custom
     sync_mode: sync
     minimum_items: 3
     delete_below_minimum: true
 
-  Movies Where Everything Would've Been Chill If Society Wasn't So Weird About Teenage Girls:
-    letterboxd_list_details: https://letterboxd.com/solielately/list/movies-where-everything-wouldve-been-chill/
-    sort_title: "!030_Movies Where Everything Would've Been Chill If Society Wasn't So Weird About Teenage Girls"
+  "movies where everything would've been chill if society wasn't so weird about teenage girls using their power for good ( i.e. school government, sports, some other chill hobby )":
+    letterboxd_list: https://letterboxd.com/solielately/list/movies-where-everything-wouldve-been-chill/
+    summary: >-
+      teenage girls at their peak behavior which is, as we all know, wild as fuck, full of power and
+      potential, dangerous because instead of funneling her power hunger and intelligence into chess
+      or school government or something like that, she's in charge of a small cult, moving shit with
+      her mind, and making deals with the devil. Can y'all just let girls do sports so we don't have
+      to murder in high school??? (solielately on Letterboxd)
+    sort_title: "!030_movies where everything would've been chill if society wasn't so weird about teenage girls using their power for good ( i.e. school government, sports, some other chill hobby )"
     collection_order: custom
     sync_mode: sync
     minimum_items: 3
     delete_below_minimum: true
 
-  Help! I Got Too Horny and Now Everything's Bad:
-    letterboxd_list_details: https://letterboxd.com/sk8_blanchett/list/help-i-got-too-horny-and-now-everythings/
-    sort_title: "!030_Help! I Got Too Horny and Now Everything's Bad"
+  # the list description is only a note to commenters, so this summary is new text
+  "Help! I Got Too Horny and Now Everything’s Bad":
+    letterboxd_list: https://letterboxd.com/sk8_blanchett/list/help-i-got-too-horny-and-now-everythings/
+    summary: >-
+      Films where giving in to desire makes everything go wrong. (sk8_blanchett on Letterboxd)
+    sort_title: "!030_Help! I Got Too Horny and Now Everything’s Bad"
     collection_order: custom
     sync_mode: sync
     minimum_items: 3
     delete_below_minimum: true
 
-  You're Not the Same Person Once the Film Has Finished:
-    letterboxd_list_details: https://letterboxd.com/andredenervaux/list/youre-not-the-same-person-once-the-film-has/
-    sort_title: "!030_You're Not the Same Person Once the Film Has Finished"
+  # the list description is only a joke about one film, so this summary is new text
+  "You’re not the same person once the film has finished":
+    letterboxd_list: https://letterboxd.com/andredenervaux/list/youre-not-the-same-person-once-the-film-has/
+    summary: >-
+      Films that stay with you and change you by the time they end. (andredenervaux on Letterboxd)
+    sort_title: "!030_You’re not the same person once the film has finished"
     collection_order: custom
     sync_mode: sync
     minimum_items: 3
     delete_below_minimum: true
 
-  Horrors at the Dining Table:
-    letterboxd_list_details: https://letterboxd.com/jadesmaddy/list/horrors-at-the-dining-table/
-    sort_title: "!030_Horrors at the Dining Table"
+  "horrors at the dining table":
+    letterboxd_list: https://letterboxd.com/jadesmaddy/list/horrors-at-the-dining-table/
+    summary: >-
+      films that include a crucial dinner table scene (jadesmaddy on Letterboxd)
+    sort_title: "!030_horrors at the dining table"
+    collection_order: custom
+    sync_mode: sync
+    minimum_items: 3
+    delete_below_minimum: true
+
+  # list title: "୭ definition of girly classics 🎀 ˚₊· ͟͟͞͞➳❥"
+  "definition of girly classics":
+    letterboxd_list: https://letterboxd.com/darkestparadise/list/definition-of-girly-classics/
+    summary: >-
+      just films that *i think* a lot of girls (including me) love 🤍 includes some filmbro movies
+      but i hope u will understand. (darkestparadise on Letterboxd)
+    sort_title: "!030_definition of girly classics"
+    collection_order: custom
+    sync_mode: sync
+    minimum_items: 3
+    delete_below_minimum: true
+
+  "Befriending the lyrical loneliness...":
+    letterboxd_list: https://letterboxd.com/kun/list/befriending-the-lyrical-loneliness/
+    summary: >-
+      Essential movies for lonely people out there (like me) if you want to feel something in this
+      big big world. To see every color, every character in desperate search for some human warmth,
+      to understand and befriend them as we ourselves are looking for genuine connection.
+      (kun on Letterboxd)
+    sort_title: "!030_Befriending the lyrical loneliness..."
+    collection_order: custom
+    sync_mode: sync
+    minimum_items: 3
+    delete_below_minimum: true
+
+  # list title: "🐉🎭✨ 𝕍𝕀𝕊𝕌𝔸𝕃𝕃𝕐 𝙸𝙽𝚂𝙰𝙽𝙴👹🧞‍♀️👁️". it has no name slug, so the url uses the list id
+  "VISUALLY INSANE":
+    letterboxd_list: https://letterboxd.com/etolkin/list/filmlist:28697007/
+    summary: >-
+      Answers to “What’s the most visually insane movie you’ve ever seen?”: hallucinogenic,
+      meditative, harrowing, dreamy, or chaotic visual feasts. (etolkin on Letterboxd)
+    sort_title: "!030_VISUALLY INSANE"
+    collection_order: custom
+    sync_mode: sync
+    minimum_items: 3
+    delete_below_minimum: true
+
+  "feeling lost in your 20's":
+    letterboxd_list: https://letterboxd.com/adaydreaming/list/feeling-lost-in-your-20s/
+    summary: >-
+      "coming-of-age" type films but for those in their mid 20's something not knowing where their
+      lives are going. feeling lost, no hope that things will change, feeling so so many things,
+      afraid and also lost and so alone.. this is for you. and i hope things will change for you. 🌺
+      (adaydreaming on Letterboxd)
+    sort_title: "!030_feeling lost in your 20's"
     collection_order: custom
     sync_mode: sync
     minimum_items: 3
