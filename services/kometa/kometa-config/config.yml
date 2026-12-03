@@ -28,7 +28,6 @@ libraries:
       - default: imdb # IMDb Popular, Top 250
         template_variables:
           use_lowest: false # IMDb Lowest Rated
-      - default: tmdb # TMDb Popular, Top Rated, Trending
       - default: tautulli # Plex Popular: the titles with the most viewers in the last 30 days
         template_variables:
           use_watched: false # Plex Watched (most plays)
@@ -50,13 +49,6 @@ libraries:
           use_documentaries: true # Top 250 Documentaries
           use_women_directors: true # Top 250 Women-Directed
           use_black_directors: true # Top 250 Black-Directed
-      - default: franchise # one collection per tmdb collection with 2 or more movies in the library. kept if the count drops
-        template_variables:
-          # kometa manages any collection that has the same name as one of its own. these tmdb
-          # collections have hand-made plex collections, so kometa must not make them
-          exclude:
-            - 230 # The Godfather Collection. kometa names it "The Godfather", the name of the hand-made one
-            - 10 # Star Wars Collection. kometa makes "Star Wars: Skywalker Saga" next to the hand-made "Star Wars"
       - file: /config/collections/letterboxd.yml # letterboxd community lists
   TV Shows:
     template_variables:
@@ -73,10 +65,6 @@ libraries:
           visible_shared_popular: true
           summary_popular: The 10 shows watched by the most people on this server in the last 30 days, updated every night.
           name_popular: Popular Shows
-      - default: franchise # curated show franchises, for example Star Trek
-        template_variables:
-          exclude:
-            - 85536 # Star Wars. not wanted: the Movies library has a hand-made Star Wars collection
 
 settings:
   # days that kometa keeps an id lookup, for example a letterboxd film and its tmdb id (default 60).

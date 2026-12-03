@@ -8,7 +8,7 @@
 #   below minimum_items, delete_below_minimum deletes the collection. without it, kometa keeps the
 #   collection with the films that are left
 # - has a sort title that starts with !030_. plex sorts these collections after the kometa charts
-#   (!010_, !020_) and before the franchise collections, which have no prefix. put quotes around
+#   (!010_, !020_) and before the hand-made collections, which have no prefix. put quotes around
 #   the sort title, because yaml reads a value that starts with ! as a tag
 
 collections:
