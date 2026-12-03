@@ -7,12 +7,25 @@
 # - is a row on your home screen (visible_home) and on the home screen of each user that you share
 #   the server with (visible_shared), while it exists
 # - has a sort title that starts with !005_, so it is first in the Collections tab
-# - contains only the films of the list that are in the library, and needs minimum_items of them
+# - is a hand-picked list of tmdb ids (the number in the themoviedb.org address of the movie). to add
+#   a movie, add its id. ids of movies that are not in the library are ignored
 
 collections:
   Christmas Movies:
-    letterboxd_list: https://letterboxd.com/gregor_mendel/list/christmas-movies/ # not _details: the list description is personal
-    summary: Christmas movies in this library, from a Letterboxd list of more than 1,600 Christmas films. Here in December only.
+    # picked from the library on 2026-12-02: movies about christmas, or set at christmas.
+    # a letterboxd list did not work: letterboxdpy stops reading a list at a page that has the
+    # same film twice (https://github.com/nmcassa/letterboxdpy/issues/202)
+    tmdb_movie:
+      - 13187   # A Charlie Brown Christmas (1965)
+      - 1585    # It's a Wonderful Life (1946)
+      - 508965  # Klaus (2019)
+      - 899112  # Violent Night (2022)
+      - 562     # Die Hard (1988)
+      - 364     # Batman Returns (1992)
+      - 284     # The Apartment (1960)
+      - 8321    # In Bruges (2008)
+      - 490132  # Green Book (2018)
+    summary: Christmas movies in this library. Here in December only.
     schedule: range(12/01-12/31)
     delete_not_scheduled: true
     visible_home: true
