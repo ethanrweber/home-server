@@ -77,6 +77,7 @@ collections:
     summary: >-
       just films that *i think* a lot of girls (including me) love 🤍 includes some filmbro movies
       but i hope u will understand. (darkestparadise on Letterboxd)
+    file_poster: /config/collections/posters/girlhood_poster.jpg
     sort_title: "!030_definition of girly classics"
     collection_order: custom
     sync_mode: sync
@@ -90,6 +91,7 @@ collections:
       big big world. To see every color, every character in desperate search for some human warmth,
       to understand and befriend them as we ourselves are looking for genuine connection.
       (kun on Letterboxd)
+    file_poster: /config/collections/posters/hasui_zojoji_snow_poster.jpg # kawase hasui, snow at zōjō-ji (1925)
     sort_title: "!030_Befriending the lyrical loneliness..."
     collection_order: custom
     sync_mode: sync
@@ -102,6 +104,7 @@ collections:
     summary: >-
       Answers to “What’s the most visually insane movie you’ve ever seen?”: hallucinogenic,
       meditative, harrowing, dreamy, or chaotic visual feasts. (etolkin on Letterboxd)
+    file_poster: /config/collections/posters/haeckel_actiniae_poster.jpg # ernst haeckel, actiniae (1904)
     sort_title: "!030_VISUALLY INSANE"
     collection_order: custom
     sync_mode: sync
@@ -115,6 +118,7 @@ collections:
       lives are going. feeling lost, no hope that things will change, feeling so so many things,
       afraid and also lost and so alone.. this is for you. and i hope things will change for you. 🌺
       (adaydreaming on Letterboxd)
+    file_poster: /config/collections/posters/friedrich_wanderer_poster.jpg # caspar david friedrich, wanderer above the sea of fog (c. 1817)
     sort_title: "!030_feeling lost in your 20's"
     collection_order: custom
     sync_mode: sync
