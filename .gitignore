@@ -3,3 +3,7 @@
 secrets
 *.env
 *.code-workspace
+
+# kometa collection posters: other people's artwork, for personal use only. the nightly restic
+# backup still includes them, because it backs up the whole checkout
+services/kometa/kometa-config/collections/posters/

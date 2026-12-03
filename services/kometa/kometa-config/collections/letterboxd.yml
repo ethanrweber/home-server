@@ -14,6 +14,9 @@
 # - has a sort title that starts with !030_. plex sorts these collections after the kometa charts
 #   (!010_, !020_) and before the hand-made collections, which have no prefix. put quotes around
 #   the sort title, because yaml reads a value that starts with ! as a tag
+# - can have a poster: file_poster names an image in collections/posters/. git ignores that folder,
+#   because the images are other people's artwork. kometa uploads a poster again only when its
+#   file changes. a collection without file_poster shows the plex default: its first four films
 #
 # to rename a collection that exists, rename it in plex first, then change its name here.
 # kometa finds a collection by its title, so a new name alone makes a second collection.
@@ -26,21 +29,8 @@ collections:
       includes usages of short-albeit-significant scenes or sequences with just a splash of colour
       used for dramatic/stylistic effect in monochrome films (e.g. Schindler's List or Sin City).
       (mcp_daskino on Letterboxd)
+    file_poster: /config/collections/posters/monochrome_color_poster.jpg
     sort_title: "!030_Monochrome and Colour Switcheroos: Films with Both Colour and Monochrome Sequences"
-    collection_order: custom
-    sync_mode: sync
-    minimum_items: 3
-    delete_below_minimum: true
-
-  "movies where everything would've been chill if society wasn't so weird about teenage girls using their power for good ( i.e. school government, sports, some other chill hobby )":
-    letterboxd_list: https://letterboxd.com/solielately/list/movies-where-everything-wouldve-been-chill/
-    summary: >-
-      teenage girls at their peak behavior which is, as we all know, wild as fuck, full of power and
-      potential, dangerous because instead of funneling her power hunger and intelligence into chess
-      or school government or something like that, she's in charge of a small cult, moving shit with
-      her mind, and making deals with the devil. Can y'all just let girls do sports so we don't have
-      to murder in high school??? (solielately on Letterboxd)
-    sort_title: "!030_movies where everything would've been chill if society wasn't so weird about teenage girls using their power for good ( i.e. school government, sports, some other chill hobby )"
     collection_order: custom
     sync_mode: sync
     minimum_items: 3
@@ -51,6 +41,7 @@ collections:
     letterboxd_list: https://letterboxd.com/sk8_blanchett/list/help-i-got-too-horny-and-now-everythings/
     summary: >-
       Films where giving in to desire makes everything go wrong. (sk8_blanchett on Letterboxd)
+    file_poster: /config/collections/posters/horny_tragedy_poster.jpg
     sort_title: "!030_Help! I Got Too Horny and Now Everything’s Bad"
     collection_order: custom
     sync_mode: sync
@@ -62,6 +53,7 @@ collections:
     letterboxd_list: https://letterboxd.com/andredenervaux/list/youre-not-the-same-person-once-the-film-has/
     summary: >-
       Films that stay with you and change you by the time they end. (andredenervaux on Letterboxd)
+    file_poster: /config/collections/posters/not_the_same_person_poster.jpg
     sort_title: "!030_You’re not the same person once the film has finished"
     collection_order: custom
     sync_mode: sync
@@ -72,6 +64,7 @@ collections:
     letterboxd_list: https://letterboxd.com/jadesmaddy/list/horrors-at-the-dining-table/
     summary: >-
       films that include a crucial dinner table scene (jadesmaddy on Letterboxd)
+    file_poster: /config/collections/posters/vanitas_still_life_dining_table_horrors_poster.jpg
     sort_title: "!030_horrors at the dining table"
     collection_order: custom
     sync_mode: sync
