@@ -56,7 +56,6 @@ libraries:
     collection_files:
       - default: basic # smart collections: Newly Released (last 90 days), New Episodes (last 7 days)
       - default: imdb # IMDb Popular, Top 250
-      - default: tmdb # TMDb Popular, Top Rated, Trending, Airing Today, On The Air
       - default: tautulli # Plex Popular
         template_variables:
           use_watched: false
