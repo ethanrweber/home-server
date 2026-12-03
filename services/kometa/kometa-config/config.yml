@@ -36,6 +36,7 @@ libraries:
           visible_home_popular: true # a row on your home screen
           visible_shared_popular: true # and on the home screen of each user that you share the server with
           summary_popular: The 10 movies watched by the most people on this server in the last 30 days, updated every night.
+          name_popular: Popular Movies # default name: Plex Popular, the same in both libraries
       - default: letterboxd # well-known lists on letterboxd. only the lists turned on below
         template_variables:
           use_all: false
@@ -57,7 +58,6 @@ libraries:
             - 230 # The Godfather Collection. kometa names it "The Godfather", the name of the hand-made one
             - 10 # Star Wars Collection. kometa makes "Star Wars: Skywalker Saga" next to the hand-made "Star Wars"
       - file: /config/collections/letterboxd.yml # letterboxd community lists
-      - file: /config/collections/seasonal.yml # holiday collections, each in its own date range
   TV Shows:
     template_variables:
       use_separator: false
@@ -72,6 +72,7 @@ libraries:
           visible_home_popular: true
           visible_shared_popular: true
           summary_popular: The 10 shows watched by the most people on this server in the last 30 days, updated every night.
+          name_popular: Popular Shows
       - default: franchise # curated show franchises, for example Star Trek
         template_variables:
           exclude:
