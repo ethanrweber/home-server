@@ -10,7 +10,7 @@ https://perfectmediaserver.com/
 
 Media storage is combined into a single pool with `mergerfs` and protected against single-drive failure and bit-rot by `snapraid` parity, with an automated nightly sync (via the SnapRAID Daemon) and uptime monitoring through Healthchecks.io. See the **SnapRAID** section for details.
 
-This server node also uses [PVE-mods](https://github.com/Meliox/PVE-mods) to display CPU temps in the Summary tab.
+This server node also uses [PVE-mods](https://github.com/Meliox/PVE-mods) to show CPU temperatures, GPU stats and drive health in the Summary tab. See the **PVE-mods** section.
 
 An Intel Arc A310 GPU does the video work of Plex transcodes. See the **GPU (Intel Arc A310)** section.
 
@@ -391,7 +391,7 @@ Run these commands in the pve-1 shell as root.
 - `ls -l /dev/dri/by-path/` - `pci-0000:06:00.0-render` must point to `renderD128`. If the name is different, change `dev0` to the new name.
 - `pct exec 101 -- ls -l /dev/dri` - `renderD128` must show the group `render`.
 
-During a hardware transcode, the Plex dashboard shows `(hw)` next to the transcode.
+During a hardware transcode, the Plex dashboard shows `(hw)` next to the transcode, and the **Video** load in the GPU Details row of the pve-1 Summary rises above 0% (see **PVE-mods**).
 
 ### Set up the container again
 
@@ -418,3 +418,46 @@ Each test ran on the GPU, with no fallback to the CPU:
 - Burned-in subtitles use the CPU. Plex prepares the subtitle image on the CPU for each frame, and the GPU lays it over the video. PGS subtitles cost the most. With PGS subtitles, an AV1 transcode ran at 1.2–3× real time. Without subtitles, it ran at about 6×.
 - Plex does not officially support Arc GPUs (Plex staff, forum post of June 2024). The card works through VAAPI. HDR tone mapping on Arc broke in some 2024 Plex versions.
 - After a Plex update, test tone mapping again. Play an HDR film on a client that cannot show HDR. The dashboard must show `(hw)`, and the picture must not be too dark.
+
+## PVE-mods
+
+[PVE-mods](https://github.com/Meliox/PVE-mods) patches the Proxmox web UI. Its `node_info` module adds these rows to the pve-1 Summary tab:
+
+- CPU temperatures, from `lm-sensors`.
+- GPU Details: the engine load, clock, power, temperature and fan of the Arc A310, from `intel_gpu_top` and the `i915` sensors. The info icon on the row opens a live window.
+- Storage health (SMART). A separate service, `pve-mods-storage-smart.service`, reads the HDDs every 30 minutes. It does not wake HDDs that have spun down.
+
+The sensor and GPU collectors run only while a Summary page is open. They read new values every second, and they stop 10 seconds after the last request.
+
+Version 2.3.2 was installed on 2026-12-07 from the PVE-mods APT repository (`/etc/apt/sources.list.d/pve-mods.sources`, key `/etc/apt/keyrings/pve-mods.gpg`). `apt full-upgrade` updates it with the other packages. The old v1 script (`pve-mod-gui-sensors.sh`) is not used any more.
+
+### Settings
+
+- `pve-mods-configure` - the wizard. It turns modules on and off, and it applies the patches. Run it in the pve-1 shell as root.
+- On: `node_info` and "Auto re-patch on PVE upgrade". All other modules are off.
+- Configuration files: `/etc/pve-mods/pve-mods.conf` (the modules that are on) and `/etc/pve-mods/conf.d/node_info.conf`.
+- After a change, reload the Proxmox page with Ctrl+F5.
+
+### Proxmox updates
+
+A `pve-manager` update replaces the patched files. "Auto re-patch on PVE upgrade" adds a dpkg trigger that applies the patches again at the end of the update.
+
+If a patch does not fit the new Proxmox version, PVE-mods reverts the module and marks it `incompatible`. It tests the module again after the next pve-mods or Proxmox update. On 2026-12-07, `node_info` did not fit pve-manager 9.2.11. It applied after the update to 9.3.1.
+
+To check that the patches are in place, run `dpkg -V pve-manager`. The list must include `pvemanagerlib.js` and `Nodes.pm`, because the patches change these files.
+
+An apt hook from a different source removes the subscription nag after each update (`Removing subscription nag from UI...`). Keep the PVE-mods Nag Screen module off, so that two tools do not change the same file.
+
+### Intel GPU permission
+
+The Proxmox web service runs as `www-data`, not root. To read the GPU counters, `intel_gpu_top` needs the `CAP_PERFMON` capability. PVE-mods sets it, and sets it again after an `intel-gpu-tools` update. This is a privilege increase for `www-data`, a network-facing account. It was accepted on 2026-12-07.
+
+- `getcap /usr/bin/intel_gpu_top` - must show `cap_perfmon=ep` while Intel GPU monitoring is on.
+- To remove the capability, turn off Intel GPU monitoring in `pve-mods-configure`.
+
+### Uninstall
+
+1. `apt-get remove pve-mods` - reverts all patches and keeps the configuration.
+2. To also delete the configuration, run `apt-get purge pve-mods`.
+3. Remove the repository: `rm /etc/apt/sources.list.d/pve-mods.sources /etc/apt/keyrings/pve-mods.gpg`
+4. `apt update`
