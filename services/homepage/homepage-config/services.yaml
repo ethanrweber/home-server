@@ -210,7 +210,13 @@
               url: http://192.168.1.189:5380
               key: "{{HOMEPAGE_VAR_TECHNITIUM_KEY}}"
               range: LastDay # optional, defaults to LastHour
-              fields: ["totalQueries", "totalBlocked", "totalServerFailure", "totalClients"]
+              fields:
+                [
+                  "totalQueries",
+                  "totalBlocked",
+                  "totalServerFailure",
+                  "totalClients",
+                ]
 
 - system-row-1:
     - pve-1:
