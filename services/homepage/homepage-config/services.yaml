@@ -226,6 +226,10 @@
           username: "{{HOMEPAGE_VAR_PROXMOX_API_TOKEN_USER}}"
           password: "{{HOMEPAGE_VAR_PROXMOX_API_TOKEN_SECRET}}"
           node: pve-1
+    - minecraft-host:
+        widget:
+          type: minecraft
+          url: udp://{{HOMEPAGE_VAR_MC_SERVER_IP}}
 
 - system-row-2:
     - Storage:

@@ -1,4 +1,5 @@
-.service[data-name="pve-1"] .service-name {
+.service[data-name="pve-1"] .service-name,
+.service[data-name="minecraft-host"] .service-name {
   text-align: center;
 }
 
