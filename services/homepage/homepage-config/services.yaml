@@ -210,7 +210,13 @@
               url: http://192.168.1.189:5380
               key: "{{HOMEPAGE_VAR_TECHNITIUM_KEY}}"
               range: LastDay # optional, defaults to LastHour
-              fields: ["totalQueries", "totalBlocked", "totalServerFailure", "totalClients"]
+              fields:
+                [
+                  "totalQueries",
+                  "totalBlocked",
+                  "totalServerFailure",
+                  "totalClients",
+                ]
 
 - system-row-1:
     - pve-1:
@@ -220,6 +226,10 @@
           username: "{{HOMEPAGE_VAR_PROXMOX_API_TOKEN_USER}}"
           password: "{{HOMEPAGE_VAR_PROXMOX_API_TOKEN_SECRET}}"
           node: pve-1
+    - minecraft-host:
+        widget:
+          type: minecraft
+          url: udp://{{HOMEPAGE_VAR_MC_SERVER_IP}}
 
 - system-row-2:
     - Storage:
