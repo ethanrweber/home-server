@@ -227,9 +227,18 @@
           password: "{{HOMEPAGE_VAR_PROXMOX_API_TOKEN_SECRET}}"
           node: pve-1
     - minecraft-host:
-        widget:
-          type: minecraft
-          url: udp://{{HOMEPAGE_VAR_MC_SERVER_IP}}
+        widgets:
+          - type: minecraft
+            url: udp://{{HOMEPAGE_VAR_MC_SERVER_IP}}
+          # player names, read from the minecraft widget above (index=0)
+          - type: customapi
+            url: http://localhost:3000/api/services/proxy?group=system-row-1&service=minecraft-host&index=0
+            hideErrors: true # the server sends no list when nobody is online
+            display: dynamic-list
+            mappings:
+              items: players.sample
+              name: name
+              label: none # required, but this field does not exist, so it stays blank
 
 - system-row-2:
     - Storage:
